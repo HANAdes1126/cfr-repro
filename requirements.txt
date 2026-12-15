@@ -1,0 +1,3 @@
+# Core library needs only the Python standard library.
+# matplotlib is optional and used only to draw PNG plots.
+matplotlib>=3.7
