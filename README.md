@@ -1,5 +1,7 @@
 # CFR reproduction: Regret Minimization in Games with Incomplete Information
 
+Repository: <https://github.com/HANAdes1126/cfr-repro>
+
 A dependency-free (Python standard library only) implementation of
 Counterfactual Regret Minimization (CFR) reproducing the experiments of
 
