@@ -22,7 +22,11 @@ this environment because no TeX distribution is installed here).
 
 ## Contents
 
-- `main.tex`: full report
+- `report.md`: Markdown version, structured after the Papers with Code
+  reproducibility report (Reproducibility Summary, Scope of reproducibility,
+  Methodology with model/games/settings/evaluation/compute, Results,
+  Discussion, Conclusion)
+- `main.tex`: full report (older paper-style section order)
 - `refs.bib`: 4 references (Zinkevich et al. 2007; Tammelin 2014;
   Lanctot et al. 2009; Hart & Mas-Colell 2000)
 - `figures/`: copies of the four PNG plots from `../results/`
