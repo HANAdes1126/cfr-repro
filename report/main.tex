@@ -34,14 +34,13 @@ Reinforcement Learning and Game Theory --- Final Project}
 \section*{Reproducibility Summary}
 
 \paragraph{Scope of reproducibility.}
-We test the three central claims of Zinkevich et al.\ (NIPS 2007): that
-counterfactual regret minimization (CFR) produces an average strategy whose
-exploitability decays as $O(1/\sqrt{T})$ on Kuhn poker and Leduc hold'em, that
-the Kuhn poker average strategy converges to the game value $-1/18$, and that
-the algorithm converges to a Nash equilibrium on both games. As an extension
-outside the original paper we also test whether CFR+ (regret flooring,
-alternating updates, linear averaging) improves the convergence rate at equal
-iteration counts.
+We test the central claims of Zinkevich et al.\ (NIPS 2007) on Kuhn poker and
+Leduc hold'em. Counterfactual regret minimization (CFR) should produce an
+average strategy whose exploitability decays as $O(1/\sqrt{T})$; on Kuhn poker
+that strategy should be worth $-1/18$ to player 0; and on both games it should
+converge to a Nash equilibrium. As an extension outside the original paper we
+also test whether CFR+ (regret flooring, alternating updates, linear averaging)
+improves the convergence rate at equal iteration counts.
 
 \paragraph{Methodology.}
 We re-implement both games, CFR with regret matching, and an exact
@@ -61,19 +60,21 @@ $T^{-1/2}$ trend. CFR+ lowers exploitability at equal iterations by factors
 of $83$ to $508$ on Kuhn and $160$ to $1{,}360$ on Leduc.
 
 \paragraph{What was easy.}
-The algorithm is short and self-contained, the two benchmark games are small
-enough to materialise as explicit trees, and nothing depends on randomness,
-so every run is deterministic and can be checked by unit tests.
+The algorithm itself is short, and both benchmark games are small enough to
+materialise as explicit trees. Nothing is sampled, so every run is
+deterministic; when a formula is wrong, exploitability stops decreasing and
+the bug is easy to find. The pieces that could have been wrong are covered by
+unit tests (Section~3.4).
 
 \paragraph{What was difficult.}
 The Leduc rules are stated only briefly in the paper, so the exact bet sizes
 and raise cap had to be inferred from the usual description of the game. The
 paper's figures contain no tables of numbers, so the comparison is by
 convergence rate and trend rather than point by point. The average-strategy
-weighting and the per-information-set constraint in the best-response
-computation are easy to get wrong and produce non-converging exploitability
-when implemented carelessly. Pure Python is also slow: $50{,}000$ Leduc
-iterations take about six minutes.
+weighting is easy to get wrong, and so is the per-information-set constraint
+in the best-response computation, which yields non-converging exploitability
+when implemented carelessly. Speed was the other limit: $50{,}000$ Leduc
+iterations take about six minutes in pure Python.
 
 \paragraph{Communication.}
 None. The paper is self-contained for these experiments, no author code or
@@ -96,11 +97,12 @@ game. For two-player zero-sum games this yields an average strategy whose
 exploitability goes to zero at rate $O(1/\sqrt{T})$, where $T$ is the number
 of iterations.
 
-This report is a reproducibility study of that paper. The task has three parts:
-(i) re-implement CFR and check its convergence on the two benchmark games used
-in the paper, Kuhn poker and Leduc hold'em, (ii) compare the observed
-convergence behaviour with the original claims, and (iii) extend the algorithm
-with a small modification and test whether the modification helps.
+This report is a reproducibility study of that paper. We re-implemented CFR
+from the paper's description and ran it on the two benchmark games the authors
+use, Kuhn poker and Leduc hold'em. The convergence curves are compared against
+the original claims, both in rate and in the reported game value. As an
+extension we implemented CFR+, a later variant of the same algorithm, and
+tested whether it converges faster at the same iteration count.
 
 \paragraph{Code availability.}
 The repository \url{https://github.com/HANAdes1126/cfr-repro} contains the
@@ -442,16 +444,16 @@ the analytic value $-1/18$.
 We did not digitise the data points from the original figures, so the
 comparison is made at the level of convergence rate and qualitative shape
 rather than point-by-point numerical equality. Small differences between our
-numbers and the published curves are expected for three reasons. First, the
-exploitability can be defined with or without the factor $1/2$ in
-Equation~(6), which shifts the curve vertically on a log scale. Second,
-implementation details such as the order of actions inside an information set,
-tie-breaking in best responses, and the exact history encoding do not change
-the theoretical rate but do change finite-iteration values. Third, the Leduc
-rules are specified concisely in the paper; our choice of bet sizes $2$ and $4$
-with at most two raises per round follows the usual description of Leduc
-hold'em, and other parameterisations would change the absolute exploitability
-while leaving the convergence behaviour unchanged.
+numbers and the published curves are expected, and some of them come from
+definitions. Exploitability can be defined with or without the factor $1/2$ in
+Equation~(6), which shifts the curve vertically on a log scale. Implementation
+details matter too: the order of actions inside an information set,
+tie-breaking in best responses, and the exact history encoding leave the
+theoretical rate unchanged while altering finite-iteration values. The largest
+uncertainty is in the Leduc rules, which the paper states in a few lines. We used
+bet sizes $2$ and $4$ with at most two raises per round, following the usual
+description of the game; another raise cap or betting order would move the
+absolute exploitability without touching the convergence behaviour.
 
 \subsection{Extension: CFR+ versus CFR}
 
@@ -501,29 +503,32 @@ Leduc & $10^4$ & $9.45\times10^{-3}$ & $6.95\times10^{-6}$ & 1{,}360 \\
 \end{tabular}
 \end{table}
 
-The improvement has a simple interpretation in terms of the three changes.
-Regret flooring prevents the cumulative regret of an action from staying
-negative over many iterations; in vanilla CFR a negative cumulative regret
-lowers the positive part only after other actions have been large, and the
-strategy keeps drifting. Alternating updates let each player respond to an
-opponent whose regrets have just been updated, which reduces the lag between
-the two updates. Linear averaging gives small weight to the noisy early
-strategies. The higher per-iteration cost of CFR+ (two traversals per
-iteration instead of one) is small compared with the observed gain, which at
-$10^6$ iterations on Kuhn poker exceeds two orders of magnitude in
-exploitability.
+Qualitatively the gain matches what the three changes are meant to do, though
+we did not run an ablation to separate their contributions. Regret flooring
+stops an action's cumulative regret from staying negative for many iterations.
+Under vanilla CFR a negative running total only begins to constrain the
+strategy once the positive regrets of other actions grow, so play can drift for
+a long time. Alternating updates shorten the lag between the two players: the
+second player in a round reacts to regrets that were just updated rather than
+to those of the previous iteration. Linear averaging pushes weight towards
+later iterations, when the strategy is less noisy. The extra work of a second
+traversal per iteration is small next to the observed difference, which
+exceeds two orders of magnitude in exploitability at $10^6$ iterations on Kuhn
+poker.
 
 \section{Discussion}
 
 \subsection{What claims are supported}
 
-Claim 1 is supported on both games: the measured slopes are close to $-0.5$ on
-Kuhn poker, with larger negative slopes in the measured Leduc window, which is
-allowed by the $C/\sqrt{T}$ bound. Claim 2 is supported: the Kuhn value
-stabilises at $-0.055555$. Claim 3 is supported in the tested range:
-exploitability decreases monotonically on both games with no sign of levelling
-off. Claim 4 is supported: CFR+ converges much faster at equal iteration
-counts.
+Both Kuhn and Leduc support Claim 1. On Kuhn the measured slopes sit close to
+$-0.5$; Leduc gives steeper slopes in the window we measured, which the
+$C/\sqrt{T}$ bound allows, since the constant is game-dependent and a
+finite-window slope need not equal $-0.5$. The game value in Claim 2 stabilises
+at $-0.055555$ on Kuhn poker, six decimals from $-1/18$. For Claim 3,
+exploitability falls monotonically on both games and no checkpoint shows the
+curve levelling off, so the convergence claim holds in the range tested. Claim
+4 is the one with the least doubt: CFR+ is ahead by two orders of magnitude or
+more at the larger iteration counts.
 
 \subsection{What was not supported or not tested}
 
@@ -574,12 +579,12 @@ quick check of the code is better done with $5{,}000$ iterations first.
 
 We reproduced counterfactual regret minimization on Kuhn poker and Leduc
 hold'em with a dependency-free Python implementation and an exact
-exploitability evaluator. The measured convergence matches the $O(1/\sqrt{T})$
-behaviour reported in the original paper, and the Kuhn game value matches the
-analytic value to six decimals. The CFR+ extension lowers exploitability by two
-to three orders of magnitude at equal iteration counts on both games, at the
-cost of two traversals per iteration. The code and all raw results are
-available at \url{https://github.com/HANAdes1126/cfr-repro}.
+exploitability evaluator. Convergence follows the $O(1/\sqrt{T})$ behaviour the
+original paper reports, and on Kuhn the game value lands on the analytic
+$-1/18$ to six decimals. The CFR+ extension lowers exploitability by two to
+three orders of magnitude at equal iteration counts, at the cost of two
+traversals per iteration. The implementation, the test suite and the CSV files
+behind every figure are at \url{https://github.com/HANAdes1126/cfr-repro}.
 
 \bibliographystyle{plain}
 \bibliography{refs}
