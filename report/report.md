@@ -84,7 +84,7 @@ $$
 \sigma(I,a) =
 \begin{cases}
 \dfrac{R^+(I,a)}{\sum_{b} R^+(I,b)}, & \text{if } \sum_b R^+(I,b) > 0,\\[6pt]
-\dfrac{1}{|A(I)|}, & \text{otherwise.}
+\dfrac{1}{\lvert A(I)\rvert}, & \text{otherwise.}
 \end{cases} \tag{4}
 $$
 
